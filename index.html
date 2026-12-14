@@ -9,98 +9,25 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #050508;
-            color: #ffffff;
-            overflow: hidden;
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        .robot-eye {
-            width: 85px;
-            height: 110px;
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-            border-radius: 42px;
-            box-shadow: 0 0 35px rgba(56, 189, 248, 0.5), inset 0 4px 12px rgba(255, 255, 255, 0.6);
-            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-            position: relative;
-        }
-
-        .robot-eye::after {
-            content: '';
-            position: absolute;
-            top: 18px;
-            left: 18px;
-            width: 22px;
-            height: 22px;
-            background: rgba(255, 255, 255, 0.85);
-            border-radius: 50%;
-            transition: all 0.25s ease;
-        }
-
+        body { font-family: 'Inter', sans-serif; background-color: #050508; color: #ffffff; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+        .robot-eye { width: 85px; height: 110px; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); border-radius: 42px; box-shadow: 0 0 35px rgba(56, 189, 248, 0.5), inset 0 4px 12px rgba(255, 255, 255, 0.6); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); position: relative; }
+        .robot-eye::after { content: ''; position: absolute; top: 18px; left: 18px; width: 22px; height: 22px; background: rgba(255, 255, 255, 0.85); border-radius: 50%; transition: all 0.2s ease; }
         .state-idle .robot-eye { animation: blink 4.5s infinite; }
-        @keyframes blink {
-            0%, 94%, 98%, 100% { transform: scaleY(1); }
-            96% { transform: scaleY(0.08); }
-        }
-
-        .state-listening .robot-eye {
-            width: 95px;
-            height: 120px;
-            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
-            box-shadow: 0 0 45px rgba(52, 211, 153, 0.7), inset 0 4px 12px rgba(255, 255, 255, 0.7);
-            animation: pulse-listen 1.2s infinite alternate;
-        }
-        @keyframes pulse-listen {
-            0% { transform: scale(1); }
-            100% { transform: scale(1.06); }
-        }
-
-        .state-thinking .robot-eye {
-            height: 45px;
-            border-radius: 25px;
-            background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
-            box-shadow: 0 0 40px rgba(192, 132, 252, 0.6);
-            animation: look-around 1.4s infinite ease-in-out;
-        }
+        @keyframes blink { 0%, 94%, 98%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+        .state-listening .robot-eye { width: 95px; height: 120px; background: linear-gradient(180deg, #34d399 0%, #059669 100%); box-shadow: 0 0 45px rgba(52, 211, 153, 0.7), inset 0 4px 12px rgba(255, 255, 255, 0.7); animation: pulse-listen 1s infinite alternate; }
+        @keyframes pulse-listen { 0% { transform: scale(1); } 100% { transform: scale(1.06); } }
+        .state-thinking .robot-eye { height: 45px; border-radius: 25px; background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%); box-shadow: 0 0 40px rgba(192, 132, 252, 0.6); animation: look-around 0.8s infinite ease-in-out; }
         .state-thinking .robot-eye::after { top: 10px; width: 14px; height: 14px; }
-        @keyframes look-around {
-            0%, 100% { transform: translateX(-14px); }
-            50% { transform: translateX(14px); }
-        }
-
-        .state-speaking .robot-eye {
-            height: 55px;
-            border-radius: 50px 50px 12px 12px;
-            background: linear-gradient(180deg, #38bdf8 0%, #3b82f6 100%);
-            box-shadow: 0 0 45px rgba(56, 189, 248, 0.8);
-            animation: bounce-talk 0.4s infinite alternate;
-        }
+        @keyframes look-around { 0%, 100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
+        .state-speaking .robot-eye { height: 55px; border-radius: 50px 50px 12px 12px; background: linear-gradient(180deg, #38bdf8 0%, #3b82f6 100%); box-shadow: 0 0 45px rgba(56, 189, 248, 0.8); animation: bounce-talk 0.35s infinite alternate; }
         .state-speaking .robot-eye::after { opacity: 0; }
-        @keyframes bounce-talk {
-            0% { transform: translateY(0) scaleY(1); }
-            100% { transform: translateY(-6px) scaleY(1.1); }
-        }
-
-        .state-error .robot-eye {
-            height: 22px;
-            border-radius: 10px;
-            background: #f87171;
-            box-shadow: 0 0 30px rgba(248, 113, 113, 0.7);
-        }
+        @keyframes bounce-talk { 0% { transform: translateY(0) scaleY(1); } 100% { transform: translateY(-6px) scaleY(1.1); } }
+        .state-error .robot-eye { height: 22px; border-radius: 10px; background: #f87171; box-shadow: 0 0 30px rgba(248, 113, 113, 0.7); }
         .state-error .robot-eye::after { opacity: 0; }
-
-        .ambient-glow {
-            background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08) 0%, rgba(5, 5, 8, 1) 70%);
-        }
+        .ambient-glow { background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08) 0%, rgba(5, 5, 8, 1) 70%); }
     </style>
 </head>
 <body class="w-screen h-screen flex flex-col justify-between items-center ambient-glow relative">
-
     <div class="w-full flex justify-between items-center px-5 pt-4 z-10">
         <div class="flex items-center space-x-2">
             <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
@@ -113,24 +40,20 @@
             </svg>
         </button>
     </div>
-
     <div id="face-touch-area" class="flex-1 w-full flex flex-col justify-center items-center cursor-pointer px-4">
         <div id="robot-face" class="state-idle flex justify-center items-center space-x-10 sm:space-x-16 my-auto">
             <div class="robot-eye"></div>
             <div class="robot-eye"></div>
         </div>
-
         <div class="w-full max-w-md text-center min-h-[70px] flex flex-col justify-center items-center px-3 mb-2">
-            <p id="subtitle-text" class="text-sm sm:text-base text-slate-300 font-medium leading-relaxed line-clamp-4 transition-opacity duration-300">
+            <p id="subtitle-text" class="text-sm sm:text-base text-slate-300 font-medium leading-relaxed line-clamp-4 transition-opacity duration-200">
                 화면을 터치해서 말을 걸어보세요!
             </p>
         </div>
     </div>
-
     <div class="w-full max-w-md px-5 pb-6 pt-2 flex flex-col items-center space-y-3 z-10">
         <form id="chat-form" class="w-full flex items-center space-x-2">
-            <input type="text" id="text-input" placeholder="메시지 입력..." 
-                class="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 transition">
+            <input type="text" id="text-input" placeholder="메시지 입력..." class="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 transition">
             <button type="submit" class="p-2.5 rounded-full bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/30 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
@@ -138,28 +61,22 @@
             </button>
         </form>
     </div>
-
     <div id="settings-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex justify-center items-center p-5 z-50">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
             <h2 class="text-lg font-bold text-white mb-1">🤖 로봇 비서 설정</h2>
             <p class="text-xs text-slate-400 mb-4">Google AI Studio에서 발급받은 Gemini API 키를 입력하세요.</p>
-            
             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gemini API Key</label>
-            <input type="password" id="api-key-input" placeholder="AIzaSy..." 
-                class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white mb-4 focus:outline-none focus:border-sky-400">
-
+            <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white mb-4 focus:outline-none focus:border-sky-400">
             <div class="flex items-center justify-between mb-5">
                 <span class="text-xs text-slate-300">대답 음성으로 읽어주기 (TTS)</span>
                 <input type="checkbox" id="tts-toggle" checked class="w-4 h-4 accent-sky-500 rounded">
             </div>
-
             <div class="flex space-x-2">
                 <button id="close-settings-btn" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium hover:bg-slate-700 transition">닫기</button>
                 <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-400 transition">저장</button>
             </div>
         </div>
     </div>
-
     <script>
         const robotFace = document.getElementById('robot-face');
         const statusDot = document.getElementById('status-dot');
@@ -186,7 +103,6 @@
         apiKeyInput.value = apiKey;
         ttsToggle.checked = useTTS;
 
-        // iOS Safari 오디오 잠금 해제 함수 (사용자 터치 직후 실행 필수)
         function unlockiOSAudio() {
             if ('speechSynthesis' in window) {
                 const silentUtterance = new SpeechSynthesisUtterance('');
@@ -197,203 +113,116 @@
 
         function setRobotState(state, message = '') {
             robotFace.className = `flex justify-center items-center space-x-10 sm:space-x-16 my-auto state-${state}`;
-            if (state === 'idle') {
-                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse';
-                statusText.textContent = '대기 중 (터치하여 말하기)';
-            } else if (state === 'listening') {
-                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
-                statusText.textContent = '듣고 있어요... (말 끝나면 멈춤)';
-            } else if (state === 'thinking') {
-                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-bounce';
-                statusText.textContent = '생각하는 중...';
-            } else if (state === 'speaking') {
-                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-300 animate-pulse';
-                statusText.textContent = '대답하는 중';
-            } else if (state === 'error') {
-                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
-                statusText.textContent = '오류 발생';
-            }
+            if (state === 'idle') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse'; statusText.textContent = '대기 중 (터치하여 말하기)'; }
+            else if (state === 'listening') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping'; statusText.textContent = '듣고 있어요...'; }
+            else if (state === 'thinking') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-bounce'; statusText.textContent = '생각하는 중...'; }
+            else if (state === 'speaking') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-300 animate-pulse'; statusText.textContent = '대답하는 중'; }
+            else if (state === 'error') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400'; statusText.textContent = '오류 발생'; }
             if (message) subtitleText.textContent = message;
         }
 
         function initSpeechRecognition() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                subtitleText.textContent = '음성 인식을 지원하지 않는 브라우저입니다.';
-                return;
-            }
+            if (!SpeechRecognition) return;
             recognition = new SpeechRecognition();
             recognition.lang = 'ko-KR';
             recognition.interimResults = true;
             recognition.continuous = false;
-
-            recognition.onstart = () => {
-                isListening = true;
-                finalTranscript = '';
-                window.speechSynthesis.cancel();
-                setRobotState('listening', '말씀하세요...');
-            };
-
+            recognition.onstart = () => { isListening = true; finalTranscript = ''; window.speechSynthesis.cancel(); setRobotState('listening', '말씀하세요...'); };
             recognition.onresult = (event) => {
                 clearTimeout(silenceTimer);
                 let interim = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const text = event.results[i][0].transcript;
-                    if (event.results[i].isFinal) {
-                        finalTranscript += text;
-                    } else {
-                        interim += text;
-                    }
+                    if (event.results[i].isFinal) finalTranscript += text; else interim += text;
                 }
                 const currentText = (finalTranscript + interim).trim();
-                if (currentText) {
-                    subtitleText.textContent = `"${currentText}"`;
-                }
-
-                // iOS Safari에서 말이 끝났는데도 안 넘어갈 경우 1.5초 뒤 자동 전송
-                silenceTimer = setTimeout(() => {
-                    if (isListening && currentText) {
-                        recognition.stop();
-                    }
-                }, 1500);
+                if (currentText) subtitleText.textContent = `"${currentText}"`;
+                silenceTimer = setTimeout(() => { if (isListening && currentText) recognition.stop(); }, 700);
             };
-
             recognition.onerror = (event) => {
-                clearTimeout(silenceTimer);
-                isListening = false;
-                if (event.error === 'no-speech') {
-                    setRobotState('idle', '소리가 들리지 않았어요. 다시 터치해주세요.');
-                } else {
-                    setRobotState('error', `음성 오류: ${event.error}`);
-                    setTimeout(() => setRobotState('idle'), 3000);
-                }
+                clearTimeout(silenceTimer); isListening = false;
+                if (event.error === 'no-speech') setRobotState('idle', '소리가 들리지 않았어요. 다시 터치해주세요.');
+                else { setRobotState('error', `음성 오류: ${event.error}`); setTimeout(() => setRobotState('idle'), 2500); }
             };
-
             recognition.onend = () => {
                 clearTimeout(silenceTimer);
                 const textToSend = subtitleText.textContent.replace(/^"|"$/g, '').trim();
                 if (isListening) {
                     isListening = false;
-                    if (textToSend && textToSend !== '말씀하세요...') {
-                        handleUserMessage(textToSend);
-                    } else {
-                        setRobotState('idle', '화면을 터치해서 말을 걸어보세요!');
-                    }
+                    if (textToSend && textToSend !== '말씀하세요...') handleUserMessage(textToSend);
+                    else setRobotState('idle', '화면을 터치해서 말을 걸어보세요!');
                 }
             };
         }
 
         faceTouchArea.addEventListener('click', () => {
-            unlockiOSAudio(); // 터치 즉시 아이폰 오디오 잠금 해제
+            unlockiOSAudio();
             if (!apiKey) { settingsModal.classList.remove('hidden'); return; }
             if (!recognition) initSpeechRecognition();
-            
-            if (isListening) {
-                recognition.stop();
-            } else {
-                try { recognition.start(); } catch (e) { console.error(e); }
-            }
+            if (isListening) recognition.stop(); else { try { recognition.start(); } catch (e) {} }
         });
 
         chatForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            unlockiOSAudio();
+            e.preventDefault(); unlockiOSAudio();
             const text = textInput.value.trim();
             if (!text) return;
-            textInput.value = '';
-            textInput.blur();
+            textInput.value = ''; textInput.blur();
             if (!apiKey) { settingsModal.classList.remove('hidden'); return; }
             handleUserMessage(text);
         });
 
-        async function callGeminiAPI(modelName) {
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+        async function callFastGemini(useThinkingBudgetZero) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+            const generationConfig = { maxOutputTokens: 120, temperature: 0.7 };
+            if (useThinkingBudgetZero) generationConfig.thinkingConfig = { thinkingBudget: 0 };
             const payload = {
                 contents: conversationHistory,
-                systemInstruction: {
-                    parts: [{ text: "당신은 책상 위에 놓인 친근한 AI 데스크탑 로봇 비서입니다. 사용자의 말에 다정하고 재치 있게 대답하세요. 음성으로 읽어줄 것이므로 이모티콘이나 특수기호(*, # 등)는 절대 쓰지 말고, 1~3문장 이내로 간결하고 자연스러운 구어체로 대답하세요." }]
-                }
+                systemInstruction: { parts: [{ text: "당신은 책상 위 AI 데스크탑 로봇 비서입니다. 이모티콘이나 특수기호(*, #) 없이 1~2문장으로 매우 짧고 간결하게 구어체로 즉시 대답하세요." }] },
+                generationConfig
             };
-
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error?.message || `HTTP ${response.status}`);
-            }
+            if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
             return data.candidates?.[0]?.content?.parts?.[0]?.text;
         }
 
         async function handleUserMessage(userText) {
             setRobotState('thinking', `"${userText}"`);
             conversationHistory.push({ role: 'user', parts: [{ text: userText }] });
-            if (conversationHistory.length > 12) conversationHistory = conversationHistory.slice(-12);
-
+            if (conversationHistory.length > 6) conversationHistory = conversationHistory.slice(-6);
             try {
                 let replyText = '';
-                try {
-                    replyText = await callGeminiAPI('gemini-3.8-flash');
-                } catch (e) {
-                    // 2.5 모델 권한/할당량 문제 시 2.0-flash로 자동 폴백
-                    replyText = await callGeminiAPI('gemini-3.8-flash');
-                }
-
+                try { replyText = await callFastGemini(true); } catch (e) { replyText = await callFastGemini(false); }
                 if (!replyText) replyText = '죄송해요, 대답을 생성하지 못했어요.';
-                conversationHistory.push({ role: 'model', parts: [{ text: replyText }] });
-                speakResponse(replyText);
-            } catch (error) {
-                conversationHistory.pop();
-                setRobotState('error', `에러: ${error.message}`);
-            }
+                const cleanReply = replyText.replace(/[*#`]/g, '').trim();
+                conversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+                speakResponse(cleanReply);
+            } catch (error) { conversationHistory.pop(); setRobotState('error', `에러: ${error.message}`); }
         }
 
         function speakResponse(text) {
             setRobotState('speaking', text);
-            if (!useTTS || !('speechSynthesis' in window)) {
-                setTimeout(() => setRobotState('idle'), 4000);
-                return;
-            }
+            if (!useTTS || !('speechSynthesis' in window)) { setTimeout(() => setRobotState('idle'), 3000); return; }
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'ko-KR';
-            utterance.rate = 1.05;
-            utterance.pitch = 1.1;
-
-            // iOS Safari에서 onend 이벤트가 가끔 누락되는 현상 방지용 안전 타이머
-            const fallbackTimer = setTimeout(() => {
-                setRobotState('idle');
-            }, Math.max(3000, text.length * 180));
-
-            utterance.onend = () => {
-                clearTimeout(fallbackTimer);
-                setRobotState('idle');
-            };
-            utterance.onerror = () => {
-                clearTimeout(fallbackTimer);
-                setRobotState('idle');
-            };
+            utterance.lang = 'ko-KR'; utterance.rate = 1.15; utterance.pitch = 1.1;
+            const fallbackTimer = setTimeout(() => setRobotState('idle'), Math.max(2500, text.length * 160));
+            utterance.onend = () => { clearTimeout(fallbackTimer); setRobotState('idle'); };
+            utterance.onerror = () => { clearTimeout(fallbackTimer); setRobotState('idle'); };
             window.speechSynthesis.speak(utterance);
         }
 
         openSettingsBtn.addEventListener('click', (e) => { e.stopPropagation(); settingsModal.classList.remove('hidden'); });
         closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
         saveSettingsBtn.addEventListener('click', () => {
-            unlockiOSAudio();
-            apiKey = apiKeyInput.value.trim();
-            useTTS = ttsToggle.checked;
-            localStorage.setItem('gemini_robot_api_key', apiKey);
-            localStorage.setItem('gemini_robot_tts', useTTS);
+            unlockiOSAudio(); apiKey = apiKeyInput.value.trim(); useTTS = ttsToggle.checked;
+            localStorage.setItem('gemini_robot_api_key', apiKey); localStorage.setItem('gemini_robot_tts', useTTS);
             settingsModal.classList.add('hidden');
-            speakResponse('설정이 저장되었습니다! 이제 저에게 말을 걸어보세요.');
+            speakResponse('설정이 저장되었습니다! 이제 훨씬 빠르게 대답할게요.');
         });
 
-        window.onload = () => {
-            initSpeechRecognition();
-            if (!apiKey) setRobotState('idle', '우측 상단 톱니바퀴를 눌러 API 키를 먼저 입력해주세요!');
-        };
+        window.onload = () => { initSpeechRecognition(); if (!apiKey) setRobotState('idle', '우측 상단 톱니바퀴를 눌러 API 키를 먼저 입력해주세요!'); };
     </script>
 </body>
 </html>
