@@ -172,16 +172,36 @@
             handleUserMessage(text);
         });
 
-        async function callFastGemini(useThinkingBudgetZero) {
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-            const generationConfig = { maxOutputTokens: 120, temperature: 0.7 };
-            if (useThinkingBudgetZero) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        async function fetchWithTimeout(url, options, timeoutMs = 8000) {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                clearTimeout(id);
+                return res;
+            } catch (err) {
+                clearTimeout(id);
+                throw err;
+            }
+        }
+
+        async function callFastModel(modelName, disableThinking) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            const generationConfig = { maxOutputTokens: 100, temperature: 0.7 };
+            if (disableThinking) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+
             const payload = {
                 contents: conversationHistory,
-                systemInstruction: { parts: [{ text: "당신은 책상 위 AI 데스크탑 로봇 비서입니다. 이모티콘이나 특수기호(*, #) 없이 1~2문장으로 매우 짧고 간결하게 구어체로 즉시 대답하세요." }] },
+                systemInstruction: { parts: [{ text: "당신은 책상 위 친근한 AI 로봇 비서입니다. 이모티콘이나 특수기호(*, #) 없이 1~2문장으로 매우 짧고 간결하게 구어체로 즉시 대답하세요." }] },
                 generationConfig
             };
-            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+
+            const response = await fetchWithTimeout(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }, 8000);
+
             const data = await response.json();
             if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
             return data.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -191,14 +211,29 @@
             setRobotState('thinking', `"${userText}"`);
             conversationHistory.push({ role: 'user', parts: [{ text: userText }] });
             if (conversationHistory.length > 6) conversationHistory = conversationHistory.slice(-6);
+
             try {
                 let replyText = '';
-                try { replyText = await callFastGemini(true); } catch (e) { replyText = await callFastGemini(false); }
+                try {
+                    // 초경량 초고속 모델(flash-lite) + 추론 끄기로 0.5초 내 응답 시도
+                    replyText = await callFastModel('gemini-3.8-flash-lite', true);
+                } catch (e1) {
+                    try {
+                        replyText = await callFastModel('gemini-3.8-flash', true);
+                    } catch (e2) {
+                        replyText = await callFastModel('gemini-3.8-flash', false);
+                    }
+                }
+
                 if (!replyText) replyText = '죄송해요, 대답을 생성하지 못했어요.';
                 const cleanReply = replyText.replace(/[*#`]/g, '').trim();
                 conversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
                 speakResponse(cleanReply);
-            } catch (error) { conversationHistory.pop(); setRobotState('error', `에러: ${error.message}`); }
+            } catch (error) {
+                conversationHistory.pop();
+                const msg = error.name === 'AbortError' ? '응답 시간 초과 (네트워크 확인)' : error.message;
+                setRobotState('error', `에러: ${msg}`);
+            }
         }
 
         function speakResponse(text) {
@@ -219,7 +254,7 @@
             unlockiOSAudio(); apiKey = apiKeyInput.value.trim(); useTTS = ttsToggle.checked;
             localStorage.setItem('gemini_robot_api_key', apiKey); localStorage.setItem('gemini_robot_tts', useTTS);
             settingsModal.classList.add('hidden');
-            speakResponse('설정이 저장되었습니다! 이제 훨씬 빠르게 대답할게요.');
+            speakResponse('설정이 저장되었습니다! 이제 1초 만에 대답할게요.');
         });
 
         window.onload = () => { initSpeechRecognition(); if (!apiKey) setRobotState('idle', '우측 상단 톱니바퀴를 눌러 API 키를 먼저 입력해주세요!'); };
