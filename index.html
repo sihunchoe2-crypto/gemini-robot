@@ -40,6 +40,7 @@
             </svg>
         </button>
     </div>
+
     <div id="face-touch-area" class="flex-1 w-full flex flex-col justify-center items-center cursor-pointer px-4">
         <div id="robot-face" class="state-idle flex justify-center items-center space-x-10 sm:space-x-16 my-auto">
             <div class="robot-eye"></div>
@@ -51,6 +52,7 @@
             </p>
         </div>
     </div>
+
     <div class="w-full max-w-md px-5 pb-6 pt-2 flex flex-col items-center space-y-3 z-10">
         <form id="chat-form" class="w-full flex items-center space-x-2">
             <input type="text" id="text-input" placeholder="메시지 입력..." class="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 transition">
@@ -61,6 +63,7 @@
             </button>
         </form>
     </div>
+
     <div id="settings-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex justify-center items-center p-5 z-50">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
             <h2 class="text-lg font-bold text-white mb-1">🤖 로봇 비서 설정</h2>
@@ -77,6 +80,7 @@
             </div>
         </div>
     </div>
+
     <script>
         const robotFace = document.getElementById('robot-face');
         const statusDot = document.getElementById('status-dot');
@@ -95,8 +99,7 @@
         let apiKey = localStorage.getItem('gemini_robot_api_key') || '';
         let useTTS = localStorage.getItem('gemini_robot_tts') !== 'false';
         let isListening = false;
-        let finalTranscript = '';
-        let silenceTimer = null;
+        let recognizedBuffer = '';
         let recognition = null;
         let conversationHistory = [];
 
@@ -105,19 +108,30 @@
 
         function unlockiOSAudio() {
             if ('speechSynthesis' in window) {
-                const silentUtterance = new SpeechSynthesisUtterance('');
-                silentUtterance.volume = 0;
-                window.speechSynthesis.speak(silentUtterance);
+                const s = new SpeechSynthesisUtterance('');
+                s.volume = 0;
+                window.speechSynthesis.speak(s);
             }
         }
 
-        function setRobotState(state, message = '') {
+        function setRobotState(state, message = '', extraStatus = '') {
             robotFace.className = `flex justify-center items-center space-x-10 sm:space-x-16 my-auto state-${state}`;
-            if (state === 'idle') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse'; statusText.textContent = '대기 중 (터치하여 말하기)'; }
-            else if (state === 'listening') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping'; statusText.textContent = '듣고 있어요...'; }
-            else if (state === 'thinking') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-bounce'; statusText.textContent = '생각하는 중...'; }
-            else if (state === 'speaking') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-300 animate-pulse'; statusText.textContent = '대답하는 중'; }
-            else if (state === 'error') { statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400'; statusText.textContent = '오류 발생'; }
+            if (state === 'idle') {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse';
+                statusText.textContent = extraStatus || '대기 중 (터치하여 말하기)';
+            } else if (state === 'listening') {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+                statusText.textContent = '듣고 있어요... (끝나면 화면 터치)';
+            } else if (state === 'thinking') {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-bounce';
+                statusText.textContent = '생각하는 중...';
+            } else if (state === 'speaking') {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-300 animate-pulse';
+                statusText.textContent = extraStatus || '대답하는 중';
+            } else if (state === 'error') {
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+                statusText.textContent = '오류 발생';
+            }
             if (message) subtitleText.textContent = message;
         }
 
@@ -128,30 +142,41 @@
             recognition.lang = 'ko-KR';
             recognition.interimResults = true;
             recognition.continuous = false;
-            recognition.onstart = () => { isListening = true; finalTranscript = ''; window.speechSynthesis.cancel(); setRobotState('listening', '말씀하세요...'); };
+
+            recognition.onstart = () => {
+                isListening = true;
+                recognizedBuffer = '';
+                window.speechSynthesis.cancel();
+                setRobotState('listening', '말씀하세요...');
+            };
+
             recognition.onresult = (event) => {
-                clearTimeout(silenceTimer);
-                let interim = '';
-                for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const text = event.results[i][0].transcript;
-                    if (event.results[i].isFinal) finalTranscript += text; else interim += text;
+                let text = '';
+                for (let i = 0; i < event.results.length; i++) {
+                    text += event.results[i][0].transcript;
                 }
-                const currentText = (finalTranscript + interim).trim();
-                if (currentText) subtitleText.textContent = `"${currentText}"`;
-                silenceTimer = setTimeout(() => { if (isListening && currentText) recognition.stop(); }, 700);
+                recognizedBuffer = text.trim();
+                if (recognizedBuffer) subtitleText.textContent = `"${recognizedBuffer}"`;
             };
+
             recognition.onerror = (event) => {
-                clearTimeout(silenceTimer); isListening = false;
-                if (event.error === 'no-speech') setRobotState('idle', '소리가 들리지 않았어요. 다시 터치해주세요.');
-                else { setRobotState('error', `음성 오류: ${event.error}`); setTimeout(() => setRobotState('idle'), 2500); }
+                isListening = false;
+                if (event.error === 'no-speech') {
+                    setRobotState('idle', '소리가 들리지 않았어요. 다시 터치해주세요.');
+                } else {
+                    setRobotState('error', `음성 오류: ${event.error}`);
+                    setTimeout(() => setRobotState('idle'), 2500);
+                }
             };
+
             recognition.onend = () => {
-                clearTimeout(silenceTimer);
-                const textToSend = subtitleText.textContent.replace(/^"|"$/g, '').trim();
                 if (isListening) {
                     isListening = false;
-                    if (textToSend && textToSend !== '말씀하세요...') handleUserMessage(textToSend);
-                    else setRobotState('idle', '화면을 터치해서 말을 걸어보세요!');
+                    if (recognizedBuffer) {
+                        handleUserMessage(recognizedBuffer);
+                    } else {
+                        setRobotState('idle', '화면을 터치해서 말을 걸어보세요!');
+                    }
                 }
             };
         }
@@ -160,88 +185,80 @@
             unlockiOSAudio();
             if (!apiKey) { settingsModal.classList.remove('hidden'); return; }
             if (!recognition) initSpeechRecognition();
-            if (isListening) recognition.stop(); else { try { recognition.start(); } catch (e) {} }
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try { recognition.start(); } catch (e) {}
+            }
         });
 
         chatForm.addEventListener('submit', (e) => {
-            e.preventDefault(); unlockiOSAudio();
+            e.preventDefault();
+            unlockiOSAudio();
             const text = textInput.value.trim();
             if (!text) return;
-            textInput.value = ''; textInput.blur();
+            textInput.value = '';
+            textInput.blur();
             if (!apiKey) { settingsModal.classList.remove('hidden'); return; }
             handleUserMessage(text);
         });
 
-        async function fetchWithTimeout(url, options, timeoutMs = 8000) {
-            const controller = new AbortController();
-            const id = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                const res = await fetch(url, { ...options, signal: controller.signal });
-                clearTimeout(id);
-                return res;
-            } catch (err) {
-                clearTimeout(id);
-                throw err;
-            }
-        }
-
-        async function callFastModel(modelName, disableThinking) {
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-            const generationConfig = { maxOutputTokens: 100, temperature: 0.7 };
-            if (disableThinking) generationConfig.thinkingConfig = { thinkingBudget: 0 };
-
-            const payload = {
-                contents: conversationHistory,
-                systemInstruction: { parts: [{ text: "당신은 책상 위 친근한 AI 로봇 비서입니다. 이모티콘이나 특수기호(*, #) 없이 1~2문장으로 매우 짧고 간결하게 구어체로 즉시 대답하세요." }] },
-                generationConfig
-            };
-
-            const response = await fetchWithTimeout(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }, 8000);
-
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
-            return data.candidates?.[0]?.content?.parts?.[0]?.text;
-        }
-
         async function handleUserMessage(userText) {
+            const startTime = performance.now();
             setRobotState('thinking', `"${userText}"`);
+
             conversationHistory.push({ role: 'user', parts: [{ text: userText }] });
             if (conversationHistory.length > 6) conversationHistory = conversationHistory.slice(-6);
 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: conversationHistory,
+                systemInstruction: {
+                    parts: [{ text: "당신은 책상 위 친근한 AI 로봇 비서입니다. 이모티콘이나 특수기호(*, #) 없이 1~2문장으로 매우 짧고 간결하게 구어체로 대답하세요." }]
+                },
+                generationConfig: {
+                    maxOutputTokens: 120,
+                    temperature: 0.7,
+                    thinkingConfig: { thinkingBudget: 0 }
+                }
+            };
+
             try {
-                let replyText = '';
-                try {
-                    // 초경량 초고속 모델(flash-lite) + 추론 끄기로 0.5초 내 응답 시도
-                    replyText = await callFastModel('gemini-3.8-flash-lite', true);
-                } catch (e1) {
-                    try {
-                        replyText = await callFastModel('gemini-3.8-flash', true);
-                    } catch (e2) {
-                        replyText = await callFastModel('gemini-3.8-flash', false);
-                    }
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error?.message || `HTTP ${response.status}`);
                 }
 
-                if (!replyText) replyText = '죄송해요, 대답을 생성하지 못했어요.';
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+                const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || '대답을 생성하지 못했어요.';
                 const cleanReply = replyText.replace(/[*#`]/g, '').trim();
+
                 conversationHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
-                speakResponse(cleanReply);
+                speakResponse(cleanReply, `대답하는 중 (${elapsed}초)`);
             } catch (error) {
                 conversationHistory.pop();
-                const msg = error.name === 'AbortError' ? '응답 시간 초과 (네트워크 확인)' : error.message;
-                setRobotState('error', `에러: ${msg}`);
+                setRobotState('error', `에러: ${error.message}`);
             }
         }
 
-        function speakResponse(text) {
-            setRobotState('speaking', text);
-            if (!useTTS || !('speechSynthesis' in window)) { setTimeout(() => setRobotState('idle'), 3000); return; }
+        function speakResponse(text, statusLabel = '대답하는 중') {
+            setRobotState('speaking', text, statusLabel);
+            if (!useTTS || !('speechSynthesis' in window)) {
+                setTimeout(() => setRobotState('idle'), 3000);
+                return;
+            }
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'ko-KR'; utterance.rate = 1.15; utterance.pitch = 1.1;
+            utterance.lang = 'ko-KR';
+            utterance.rate = 1.15;
+            utterance.pitch = 1.1;
+
             const fallbackTimer = setTimeout(() => setRobotState('idle'), Math.max(2500, text.length * 160));
             utterance.onend = () => { clearTimeout(fallbackTimer); setRobotState('idle'); };
             utterance.onerror = () => { clearTimeout(fallbackTimer); setRobotState('idle'); };
@@ -251,13 +268,19 @@
         openSettingsBtn.addEventListener('click', (e) => { e.stopPropagation(); settingsModal.classList.remove('hidden'); });
         closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
         saveSettingsBtn.addEventListener('click', () => {
-            unlockiOSAudio(); apiKey = apiKeyInput.value.trim(); useTTS = ttsToggle.checked;
-            localStorage.setItem('gemini_robot_api_key', apiKey); localStorage.setItem('gemini_robot_tts', useTTS);
+            unlockiOSAudio();
+            apiKey = apiKeyInput.value.trim();
+            useTTS = ttsToggle.checked;
+            localStorage.setItem('gemini_robot_api_key', apiKey);
+            localStorage.setItem('gemini_robot_tts', useTTS);
             settingsModal.classList.add('hidden');
-            speakResponse('설정이 저장되었습니다! 이제 1초 만에 대답할게요.');
+            speakResponse('설정이 저장되었습니다! 이제 바로 대답할 수 있어요.');
         });
 
-        window.onload = () => { initSpeechRecognition(); if (!apiKey) setRobotState('idle', '우측 상단 톱니바퀴를 눌러 API 키를 먼저 입력해주세요!'); };
+        window.onload = () => {
+            initSpeechRecognition();
+            if (!apiKey) setRobotState('idle', '우측 상단 톱니바퀴를 눌러 API 키를 먼저 입력해주세요!');
+        };
     </script>
 </body>
 </html>
