@@ -335,10 +335,10 @@
             try {
                 let replyText = '';
                 try {
-                    replyText = await callGeminiAPI('gemini-2.5-flash');
+                    replyText = await callGeminiAPI('gemini-3.8-flash');
                 } catch (e) {
                     // 2.5 모델 권한/할당량 문제 시 2.0-flash로 자동 폴백
-                    replyText = await callGeminiAPI('gemini-2.0-flash');
+                    replyText = await callGeminiAPI('gemini-3.8-flash');
                 }
 
                 if (!replyText) replyText = '죄송해요, 대답을 생성하지 못했어요.';
